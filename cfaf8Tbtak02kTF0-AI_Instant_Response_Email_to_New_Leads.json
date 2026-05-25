@@ -1,0 +1,198 @@
+{
+  "name": "AI Instant Response Email to New Leads",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-lead-response",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -448,
+        -16
+      ],
+      "id": "ac8f66ae-0b6e-4602-8fed-5f5293d25635",
+      "name": "Webhook",
+      "webhookId": "b8462dd4-adb8-4243-bb28-2fc6396da49f",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6h4LEChZ4ftsBy6Z",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0855a91-02b6-43db-b0fa-ed4c307cc501",
+              "name": "body.name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "19c9c7ce-a288-4561-be2f-30015839cd82",
+              "name": "body.email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "c0314465-9d92-4ad5-948a-bde646a708ec",
+              "name": "body.phone",
+              "value": "={{ $json.body.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "8be3fcaf-65b3-4118-a3ae-5e3fdc2e377d",
+              "name": "body.property",
+              "value": "={{ $json.body.property }}",
+              "type": "string"
+            },
+            {
+              "id": "56ffd4ec-4d1f-4688-adce-e63f0611e5ff",
+              "name": "body.message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "9c2d9775-8cb8-4e36-a0a2-39de086a8f2d",
+              "name": "body.budget",
+              "value": "={{ $json.body.budget }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -176,
+        -16
+      ],
+      "id": "60548db2-ae03-4ee5-9bb2-c432c706ee84",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional real estate agent assistant.\n\nA new lead has contacted us. Write a warm, professional \nresponse email to this lead.\n\nLead Details:\nName: {{ $json.body.name }}\nProperty Interest: {{ $json.body.property }}\nTheir Message: {{ $json.body.message }}\nBudget: {{ $json.body.budget }}\n\nInstructions:\n- Address them by first name\n- Mention the specific property they asked about\n- Confirm you received their message\n- Suggest scheduling a viewing\n- Keep it under 150 words\n- Sign off as \"Austin Dream Homes Team\"\n\nWrite only the email body, no subject line.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        112,
+        -64
+      ],
+      "id": "7df5b264-74f4-4f2f-aaa1-b11c45d43c52",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Edit Fields').item.json.body.email }}",
+        "subject": "=Your Inquiry About {{ $('Edit Fields').item.json.body.property }}",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        -64
+      ],
+      "id": "dce1dc36-2770-4a7a-8fd3-b71af7d061ee",
+      "name": "Send a message",
+      "webhookId": "bba1c804-0323-4257-a2e1-b15fc4ba6b82",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "hywi8gBs9Pte647f",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": 500,
+          "temperature": 0.4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        144
+      ],
+      "id": "8d0f4a6c-36c3-4a2f-909b-5215f75be172",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "m6gwKkOZpZ3oVMOl",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
